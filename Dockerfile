@@ -33,7 +33,7 @@ RUN wget https://storage.googleapis.com/broad-alkesgroup-public/Eagle/downloads/
 #     mv beagle.${BEAGLE_VERSION}.jar /usr/bin/beagle.jar
 
 # Install minimac4
-ENV MINIMAC_VERSION=4.1.6
+ENV MINIMAC_VERSION=4.1.7
 WORKDIR "/opt"
 RUN wget https://github.com/statgen/Minimac4/releases/download/v${MINIMAC_VERSION}/minimac4-${MINIMAC_VERSION}-Linux-x86_64.sh && \
     chmod u+x /opt/minimac4-${MINIMAC_VERSION}-Linux-x86_64.sh && \
