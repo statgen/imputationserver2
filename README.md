@@ -305,7 +305,7 @@ params.imputation.window = 100_000
 ### Build docker image locally
 
 ```sh
-docker build --platform linux/amd64 -t statgen/imputationserver2:latest .
+docker build --pull --platform linux/amd64 -t statgen/imputationserver2:latest .
 ```
 
 ### Run testcases
