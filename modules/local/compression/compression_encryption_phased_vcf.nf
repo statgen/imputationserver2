@@ -33,6 +33,10 @@ process COMPRESSION_ENCRYPTION_PHASED_VCF {
     def first_vcf = entries[0][2]
 
     """
+    # Return a failure when any command in a bcftools pipeline fails. Without
+    # pipefail, a concat/ligation error can be hidden by a later pipe command.
+    set -o pipefail
+
     ${index_commands}
 
     # annotate files
@@ -52,12 +56,30 @@ process COMPRESSION_ENCRYPTION_PHASED_VCF {
             }
             { print }
             ' header_from_chunk.txt > final_header.txt
-        bcftools concat --threads ${threads} --ligate -Ou ${phased_joined} | bcftools annotate -x 'FMT/PS,FMT/PQ' -Oz | bcftools reheader -h final_header.txt -o ${phased_name}
+        if ! { bcftools concat --threads ${threads} --ligate -Ou ${phased_joined} \
+            | bcftools annotate -x 'FMT/PS,FMT/PQ' -Oz \
+            | bcftools reheader -h final_header.txt -o ${phased_name}; } 2> ligation_error.log
+        then
+            echo "::group type=error::"
+            echo "Chromosome ${chr} failed during phased chunk ligation and cannot be compressed."
+            cat ligation_error.log
+            echo "::endgroup::"
+            rm -f ${phased_name} ${phased_name}.tbi
+            exit 1
+        fi
         #bcftools concat --threads ${threads} --ligate -Oz ${phased_joined} | bcftools reheader -h final_header.txt -o ${phased_name}
     else
         #bcftools concat --threads ${threads} --ligate -Oz -o intermediate_${phased_name} ${phased_joined}
-        bcftools concat --threads ${threads} --ligate -Ou ${phased_joined} |bcftools annotate -x 'FMT/PS,FMT/PQ' -Oz -o ${phased_name}
-        mv intermediate_${phased_name} ${phased_name}
+        if ! { bcftools concat --threads ${threads} --ligate -Ou ${phased_joined} \
+            | bcftools annotate -x 'FMT/PS,FMT/PQ' -Oz -o ${phased_name}; } 2> ligation_error.log
+        then
+            echo "::group type=error::"
+            echo "Chromosome ${chr} failed during phased chunk ligation and cannot be compressed."
+            cat ligation_error.log
+            echo "::endgroup::"
+            rm -f ${phased_name} ${phased_name}.tbi
+            exit 1
+        fi
     fi
 
     # create tabix files
